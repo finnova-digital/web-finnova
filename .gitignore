@@ -32,3 +32,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# === Añadido por snapshot 2026-06-15 (auditoría post-incidente) ===
+# Uploads heredados de WordPress (datos, no código)
+/public/wp-content/uploads/
+
+# Env de producción contiene secrets
+.env.production
+
+# Backups misceláneos
+*.bak
+*.bak-*

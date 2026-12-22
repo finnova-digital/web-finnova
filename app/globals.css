@@ -116,3 +116,13 @@
     animation: float 6s ease-in-out infinite;
   }
 }
+
+/* Hardened typography for dynamic CMS news: prevent rogue inline styles from overriding site style */
+.prose div, .prose p, .prose span, .prose li {
+  font-family: inherit !important;
+  white-space: normal !important;
+}
+.prose div {
+  font-size: inherit !important;
+  color: inherit !important;
+}

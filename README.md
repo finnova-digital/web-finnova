@@ -1,74 +1,91 @@
-# Finnova Web — Next.js
+# Finnova Web — Next.js + CMS
 
-Migración del proyecto original (Vite + React SPA) a **Next.js 14** con App Router.
-
-## Stack
-
-- **Next.js 14** (App Router)
-- **TypeScript**
-- **Tailwind CSS**
-- **Framer Motion**
-- **Radix UI** (Slot)
-- **lucide-react**
-
-## Estructura
+## Arquitectura de datos
 
 ```
-finnova-next/
-├── app/
-│   ├── globals.css       # Estilos globales + tokens CSS Finnova
-│   ├── layout.tsx        # Root layout con metadata SEO
-│   ├── page.tsx          # Página principal (/)
-│   └── not-found.tsx     # Página 404
-├── components/
-│   ├── ui/
-│   │   └── button.tsx    # Componente Button con variantes hero
-│   ├── Navbar.tsx
-│   ├── HeroSection.tsx
-│   ├── AboutSection.tsx
-│   ├── ServicesSection.tsx
-│   ├── EuProgramsSection.tsx
-│   ├── ProjectsSection.tsx
-│   ├── ImpactSection.tsx
-│   ├── NewsSection.tsx
-│   ├── CtaSection.tsx
-│   └── Footer.tsx
-├── lib/
-│   └── utils.ts          # cn() helper
-├── public/
-│   └── assets/           # Imágenes estáticas (logo, hero-bg, etc.)
-├── next.config.mjs
-├── tailwind.config.ts
-├── tsconfig.json
-└── package.json
+Tu CMS (API REST)
+       │
+       ▼
+lib/cms.ts          ← único punto de contacto con el CMS
+       │
+       ▼
+app/page.tsx        ← Server Component, llama al CMS en build time
+       │
+       ├── ProjectsSection({ projects })
+       └── NewsSection({ news })
 ```
 
-## Cambios respecto al original (Vite)
+Los componentes no saben de dónde vienen los datos. Sólo reciben props tipadas.
+Si cambias el CMS, sólo tocas lib/cms.ts.
 
-| Original (Vite/SPA) | Next.js |
-|---|---|
-| `react-router-dom` | Next.js App Router + `not-found.tsx` |
-| `import img from "@/assets/..."` | `next/image` con `/public/assets/` |
-| `src/main.tsx` + `App.tsx` | `app/layout.tsx` + `app/page.tsx` |
-| `vite.config.ts` | `next.config.mjs` |
-| Todos los componentes client-side | `"use client"` donde se usa estado/efectos |
+---
 
-## Desarrollo
+## Conectar tu CMS
 
-```bash
+### 1. Copia el archivo de entorno
+cp .env.example .env.local
+
+### 2. Rellena las variables
+CMS_BASE_URL=https://tu-cms.com
+CMS_API_KEY=tu_token_aqui
+
+### 3. Ajusta los endpoints en lib/cms.ts
+Los endpoints por defecto son /api/projects y /api/news?limit=N.
+Cámbialos por las rutas reales de tu API.
+
+### 4. Si tu API devuelve un wrapper { data: [...] }
+En lib/cms.ts:
+  const res = await cmsFetch<{ data: Project[] }>("/api/projects");
+  return res.data;
+
+---
+
+## Contratos de datos
+
+### GET /api/projects → Project[]
+[
+  {
+    "id": "life-ecodigestion",
+    "name": "LIFE-ECODIGESTION 2.0",
+    "tag": "LIFE",          // "LIFE"|"INTERREG"|"HORIZON"|"COSME"|"ERASMUS+"
+    "area": "Medio Ambiente",
+    "description": "..."
+  }
+]
+
+### GET /api/news?limit=4 → NewsItem[]
+[
+  {
+    "id": "slug-unico",
+    "date": "2026-02-27",   // formato ISO YYYY-MM-DD
+    "title": "Título",
+    "excerpt": "Resumen corto...",
+    "image": "https://...",
+    "link": "https://..."
+  }
+]
+
+---
+
+## Caché / ISR
+
+Por defecto los datos se cachean 60 segundos.
+Para cambiarlo edita el segundo parámetro de cmsFetch() en lib/cms.ts:
+  cmsFetch("/api/projects", 300)  // 5 minutos
+  cmsFetch("/api/projects", 0)    // sin caché
+
+---
+
+## Fallback local
+
+Si el CMS no está disponible, la web muestra los datos de lib/fallback-data.ts.
+No hay página en blanco en desarrollo ni en producción.
+
+---
+
+## Comandos
+
 npm install
-npm run dev
-```
-
-Abre [http://localhost:3000](http://localhost:3000)
-
-## Producción
-
-```bash
+npm run dev      # http://localhost:3000
 npm run build
 npm start
-```
-
-## Deploy
-
-Optimizado para deploy en **Vercel** — simplemente conecta el repositorio.
